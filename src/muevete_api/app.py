@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import hmac
 import json
+import logging
 import threading
 import time
 from collections import defaultdict, deque
@@ -27,6 +28,7 @@ from .settings import Settings
 
 QUITO = timezone(timedelta(hours=-5))
 Db = psycopg.Connection[DictRow]
+log = logging.getLogger("muevete")
 
 
 def limit_statements(conn: Db) -> None:
@@ -71,10 +73,25 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Last network served: (etag, gzipped body). It changes a few times a year.
     network_cache: dict[str, bytes] = {}
 
+    stopping = threading.Event()
+
+    def forget_daily() -> None:
+        """The privacy page promises that old reports and rides are deleted."""
+        while True:
+            try:
+                with pool.connection() as conn:
+                    conn.execute("select live.purge()")
+            except psycopg.Error:
+                log.exception("Old reports and rides were not deleted")
+            if stopping.wait(86_400):
+                return
+
     @asynccontextmanager
     async def lifespan(_: FastAPI) -> AsyncIterator[None]:
         pool.open()
+        threading.Thread(target=forget_daily, daemon=True).start()
         yield
+        stopping.set()
         pool.close()
 
     app = FastAPI(

@@ -1,4 +1,5 @@
 import json
+import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -133,3 +134,19 @@ def test_it_runs_with_the_least_privilege(settings: Settings) -> None:
     url = settings.database_url.get_secret_value()
     with psycopg.connect(url) as conn, pytest.raises(psycopg.errors.InsufficientPrivilege):
         conn.execute("select contributor from live.report")
+
+
+def test_old_reports_are_deleted(settings: Settings, database: str) -> None:
+    with admin(database) as conn:
+        conn.execute(
+            """insert into live.report (kind, position, reported_at, expires_at, contributor)
+               select 'demora', 'point(-78.49 -0.2)', now() - d, now() - d, sha256('x')
+               from unnest(array['29 days', '31 days']::interval[]) d"""
+        )
+        with TestClient(create_app(settings)):
+            for _ in range(50):
+                left = conn.execute("select count(*) from live.report").fetchone()
+                if left == (1,):
+                    break
+                time.sleep(0.1)
+    assert left == (1,)
