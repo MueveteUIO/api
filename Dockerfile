@@ -15,5 +15,5 @@ EXPOSE 8000
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \
   CMD ["python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/health/live', timeout=2)"]
 # The proxy in front sets the real address of the client; FORWARDED_ALLOW_IPS says
-# which proxy to believe.
-CMD ["uvicorn", "--factory", "muevete_api.app:create_app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers"]
+# which proxy to believe. No access log: it would tie an address to a report.
+CMD ["uvicorn", "--factory", "muevete_api.app:create_app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--no-access-log"]
