@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  pull_request:
+  push: { branches: [main] }
+  workflow_call:
+
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint:
+    name: Estilo y tipos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run ruff check --output-format github .
+      - run: uv run ruff format --check .
+      - run: uv run mypy src tests
+
+  test:
+    name: Tests con la base real
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { path: api, persist-credentials: false }
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { repository: MueveteUIO/database, path: database, persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with: { working-directory: api }
+      - run: database/scripts/db up
+      - run: uv run --locked pytest
+        working-directory: api
+
+  contract:
+    name: Contrato
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { fetch-depth: 0, persist-credentials: false }
+      - name: Nada que rompa a los clientes
+        env: { BASE: "${{ github.base_ref }}" }
+        run: |
+          git show "origin/$BASE:openapi.json" > base.json
+          docker run --rm -v "$PWD:/specs:ro" tufin/oasdiff:v1.46.0 \
+            breaking /specs/base.json /specs/openapi.json --fail-on ERR --format githubactions
+
+  image:
+    name: Imagen
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          load: true
+          tags: api:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+      - name: Vulnerabilidades con arreglo
+        uses: anchore/scan-action@11983a512817154c80a9db660c1a184be7513ed6 # v7.4.3
+        with:
+          image: api:ci
+          only-fixed: true
+          severity-cutoff: high
+          output-format: table
+
+  security:
+    uses: MueveteUIO/.github/.github/workflows/security.yml@main
+    permissions: { contents: read, pull-requests: read }
+
+  done:
+    name: Listo
+    if: always()
+    needs: [lint, test, contract, image, security]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      # The contract is only compared in pull requests.
+      - env: { RESULTS: "${{ join(needs.*.result, ' ') }}" }
+        run: |
+          echo "$RESULTS"
+          for r in $RESULTS; do [ "$r" = success ] || [ "$r" = skipped ] || exit 1; done

@@ -1,0 +1,7 @@
+rules:
+  unpinned-uses:
+    config:
+      policies:
+        # Our own shared workflows follow main; everything else is pinned.
+        "MueveteUIO/*": ref-pin
+        "*": hash-pin

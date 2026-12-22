@@ -1,0 +1,23 @@
+name: Desplegar en prod
+run-name: Desplegar ${{ inputs.version }} en prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Una versión que ya corrió en dev: sha-1a2b3c4. Una anterior es volver atrás."
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  prod:
+    if: github.ref == 'refs/heads/main'
+    uses: MueveteUIO/.github/.github/workflows/promote.yml@main
+    permissions: { contents: read, packages: write, attestations: read, deployments: read }
+    with:
+      image: ghcr.io/mueveteuio/api
+      version: ${{ inputs.version }}
+      environment: prod
+      requires: dev
