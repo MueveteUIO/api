@@ -1,0 +1,916 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "MuéveteUIO",
+    "summary": "La red de transporte de Quito, en vivo.",
+    "description": "Datos de la red: © colaboradores de OpenStreetMap, ODbL 1.0. Los tiempos son estimaciones; ningún operador publica el GPS de sus buses.",
+    "version": "1"
+  },
+  "paths": {
+    "/health/live": {
+      "get": {
+        "tags": [
+          "salud"
+        ],
+        "summary": "Live",
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Live Health Live Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "tags": [
+          "salud"
+        ],
+        "summary": "Ready",
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "type": "object",
+                  "title": "Response Ready Health Ready Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/network": {
+      "get": {
+        "tags": [
+          "red"
+        ],
+        "summary": "Líneas, paradas y tarifas",
+        "operationId": "network_v1_network_get",
+        "parameters": [
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "If-None-Match"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true,
+                  "title": "Response Network V1 Network Get"
+                }
+              }
+            }
+          },
+          "304": {
+            "description": "Not modified"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/lines/status": {
+      "get": {
+        "tags": [
+          "en vivo"
+        ],
+        "summary": "¿Está pasando este bus?",
+        "operationId": "lines_status_v1_lines_status_get",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{2,60}$"
+              },
+              "minItems": 1,
+              "maxItems": 30,
+              "title": "Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LineStatus"
+                  },
+                  "title": "Response Lines Status V1 Lines Status Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/reports": {
+      "get": {
+        "tags": [
+          "en vivo"
+        ],
+        "summary": "Reportes vigentes cerca de un punto",
+        "operationId": "reports_v1_reports_get",
+        "parameters": [
+          {
+            "name": "lat",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": 0.6,
+              "minimum": -1,
+              "title": "Lat"
+            }
+          },
+          {
+            "name": "lng",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "number",
+              "maximum": -77.8,
+              "minimum": -79.2,
+              "title": "Lng"
+            }
+          },
+          {
+            "name": "radius_m",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 20000,
+              "minimum": 100,
+              "default": 2000,
+              "title": "Radius M"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Report"
+                  },
+                  "title": "Response Reports V1 Reports Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "en vivo"
+        ],
+        "summary": "Reportar algo",
+        "operationId": "report_v1_reports_post",
+        "parameters": [
+          {
+            "name": "x-install-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Random id the app creates when installed.",
+              "title": "X-Install-Id"
+            },
+            "description": "Random id the app creates when installed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReportCreated"
+                }
+              }
+            }
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/times": {
+      "get": {
+        "tags": [
+          "aprendizaje"
+        ],
+        "summary": "Lo que de verdad tarda cada línea",
+        "operationId": "times_v1_times_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LineTime"
+                  },
+                  "type": "array",
+                  "title": "Response Times V1 Times Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/rides": {
+      "post": {
+        "tags": [
+          "aprendizaje"
+        ],
+        "summary": "Aportar un viaje terminado",
+        "operationId": "ride_v1_rides_post",
+        "parameters": [
+          {
+            "name": "x-install-id",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "Random id the app creates when installed.",
+              "title": "X-Install-Id"
+            },
+            "description": "Random id the app creates when installed."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RideIn"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Too Many Requests"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/alerts": {
+      "get": {
+        "tags": [
+          "en vivo"
+        ],
+        "summary": "Avisos con fuente, vigentes o próximos",
+        "operationId": "alerts_v1_alerts_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/Alert"
+                  },
+                  "type": "array",
+                  "title": "Response Alerts V1 Alerts Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Alert": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "ends_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ends At"
+          },
+          "line_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Line Ids"
+          },
+          "modes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Modes"
+          },
+          "source_url": {
+            "type": "string",
+            "title": "Source Url"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "body",
+          "starts_at",
+          "ends_at",
+          "line_ids",
+          "modes",
+          "source_url"
+        ],
+        "title": "Alert"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "LineStatus": {
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "title": "Line Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pasando",
+              "sin_noticias",
+              "posible_corte",
+              "fuera_de_horario"
+            ],
+            "title": "Status"
+          },
+          "probability": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Probability"
+          },
+          "last_seen": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Seen"
+          },
+          "witnesses": {
+            "type": "integer",
+            "title": "Witnesses"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_id",
+          "status",
+          "probability",
+          "last_seen",
+          "witnesses"
+        ],
+        "title": "LineStatus"
+      },
+      "LineTime": {
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "title": "Line Id"
+          },
+          "bucket": {
+            "type": "string",
+            "title": "Bucket"
+          },
+          "rides": {
+            "type": "integer",
+            "title": "Rides"
+          },
+          "ride_factor": {
+            "type": "number",
+            "title": "Ride Factor"
+          },
+          "wait_factor": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wait Factor"
+          }
+        },
+        "type": "object",
+        "required": [
+          "line_id",
+          "bucket",
+          "rides",
+          "ride_factor",
+          "wait_factor"
+        ],
+        "title": "LineTime"
+      },
+      "Problem": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "Problem"
+      },
+      "Report": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "paso_bus",
+              "lleno",
+              "no_pasa",
+              "demora",
+              "desvio",
+              "trafico",
+              "accidente",
+              "via_cerrada",
+              "inseguridad",
+              "otro"
+            ],
+            "title": "Kind"
+          },
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Id"
+          },
+          "stop_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Id"
+          },
+          "lat": {
+            "type": "number",
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "title": "Lng"
+          },
+          "reported_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Reported At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "kind",
+          "line_id",
+          "stop_id",
+          "lat",
+          "lng",
+          "reported_at",
+          "expires_at"
+        ],
+        "title": "Report"
+      },
+      "ReportCreated": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id"
+        ],
+        "title": "ReportCreated"
+      },
+      "ReportIn": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "paso_bus",
+              "lleno",
+              "no_pasa",
+              "demora",
+              "desvio",
+              "trafico",
+              "accidente",
+              "via_cerrada",
+              "inseguridad",
+              "otro"
+            ],
+            "title": "Kind"
+          },
+          "lat": {
+            "type": "number",
+            "maximum": 0.6,
+            "minimum": -1.0,
+            "title": "Lat"
+          },
+          "lng": {
+            "type": "number",
+            "maximum": -77.8,
+            "minimum": -79.2,
+            "title": "Lng"
+          },
+          "line_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{2,60}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Line Id"
+          },
+          "stop_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z0-9_]{2,60}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stop Id"
+          },
+          "waited_min": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 240.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waited Min"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "lat",
+          "lng"
+        ],
+        "title": "ReportIn"
+      },
+      "RideIn": {
+        "properties": {
+          "line_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9_]{2,60}$",
+            "title": "Line Id"
+          },
+          "bucket": {
+            "type": "string",
+            "enum": [
+              "lab.madrugada",
+              "lab.pico-am",
+              "lab.manana",
+              "lab.mediodia",
+              "lab.tarde",
+              "lab.pico-pm",
+              "lab.noche",
+              "sab.madrugada",
+              "sab.pico-am",
+              "sab.manana",
+              "sab.mediodia",
+              "sab.tarde",
+              "sab.pico-pm",
+              "sab.noche",
+              "dom.madrugada",
+              "dom.pico-am",
+              "dom.manana",
+              "dom.mediodia",
+              "dom.tarde",
+              "dom.pico-pm",
+              "dom.noche"
+            ],
+            "title": "Bucket"
+          },
+          "planned_s": {
+            "type": "integer",
+            "maximum": 14400.0,
+            "minimum": 60.0,
+            "title": "Planned S"
+          },
+          "observed_s": {
+            "type": "integer",
+            "maximum": 57600.0,
+            "minimum": 15.0,
+            "title": "Observed S"
+          },
+          "planned_wait_s": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 7200.0,
+                "minimum": 30.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Planned Wait S"
+          },
+          "waited_s": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 43200.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waited S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "line_id",
+          "bucket",
+          "planned_s",
+          "observed_s"
+        ],
+        "title": "RideIn",
+        "description": "One finished ride. No coordinates and no hour, only the time of day."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

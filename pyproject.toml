@@ -1,0 +1,38 @@
+[project]
+name = "muevete-api"
+version = "0.1.0"
+description = "API de MuéveteUIO: la red de transporte de Quito en vivo"
+readme = "README.md"
+license = "LicenseRef-Proprietary"
+license-files = ["LICENSE"]
+requires-python = ">=3.14"
+dependencies = [
+  "fastapi>=0.168",
+  "psycopg[binary,pool]>=3.3",
+  "pydantic-settings>=2.12",
+  "uvicorn>=0.38",
+]
+
+[dependency-groups]
+dev = ["httpx>=0.28", "mypy>=1.19", "pytest>=9", "ruff>=0.14"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.ruff]
+line-length = 100
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "PT", "RUF"]
+ignore = ["RUF001", "RUF002"] # Spanish text: «–» and «×» are not typos
+[tool.ruff.lint.isort]
+known-first-party = ["muevete_api", "conftest"]
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+
+[tool.mypy]
+strict = true
+plugins = ["pydantic.mypy"]
+
+[tool.pytest]
+testpaths = ["tests"]

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Writes openapi.json, the contract the clients are built against.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+MUEVETE_DATABASE_URL=unused MUEVETE_CONTRIBUTOR_SECRET=$(printf 'x%.0s' {1..32}) \
+  uv run python -c '
+import json, pathlib
+from muevete_api.app import create_app
+text = json.dumps(create_app().openapi(), ensure_ascii=False, indent=2) + "\n"
+pathlib.Path("openapi.json").write_text(text, encoding="utf-8", newline="\n")'
