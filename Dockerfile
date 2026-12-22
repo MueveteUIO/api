@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:0.13-python3.14-trixie-slim AS build
+FROM ghcr.io/astral-sh/uv:0.14-python3.14-trixie-slim AS build
 WORKDIR /app
 ENV UV_COMPILE_BYTECODE=1 UV_LINK_MODE=copy UV_PYTHON_DOWNLOADS=never
 COPY pyproject.toml uv.lock README.md LICENSE ./
