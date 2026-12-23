@@ -1,4 +1,4 @@
-# MuéveteUIO · api
+# API de MuéveteUIO
 
 La red de transporte de Quito, los reportes de los pasajeros y lo que la app
 aprende de cada viaje. FastAPI sobre la base del repositorio `database`.
@@ -7,8 +7,8 @@ aprende de cada viaje. FastAPI sobre la base del repositorio `database`.
 | --- | --- |
 | `GET /v1/network` | Líneas, paradas y tarifas con fecha. Con `ETag`: si no cambió, 304. |
 | `GET /v1/lines/status?id=…` | ¿Está pasando este bus? |
-| `GET` · `POST /v1/reports` | Reportes cerca de un punto. |
-| `GET /v1/times` · `POST /v1/rides` | Lo que de verdad tarda cada línea. |
+| `GET` y `POST /v1/reports` | Reportes cerca de un punto. |
+| `GET /v1/times` y `POST /v1/rides` | Lo que de verdad tarda cada línea. |
 | `GET /v1/alerts` | Avisos, siempre con su fuente. |
 
 ## Empezar
