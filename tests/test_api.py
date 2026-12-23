@@ -23,9 +23,12 @@ def bus(client: TestClient) -> str:
     return str(next(line["id"] for line in lines if line["mode"] == "bus_urbano"))
 
 
-def test_network_is_cached_until_it_changes(client: TestClient) -> None:
+def test_network_is_cached_until_it_changes(client: TestClient, database: str) -> None:
+    with admin(database) as conn:
+        lines = {id for (id,) in conn.execute("select id from network.line where active")}
     first = client.get("/v1/network")
-    assert len(first.json()["lines"]) == 110
+    assert lines
+    assert {line["id"] for line in first.json()["lines"]} == lines
     assert first.headers["content-encoding"] == "gzip"
     again = client.get("/v1/network", headers={"If-None-Match": first.headers["etag"]})
     assert (again.status_code, again.content) == (304, b"")
