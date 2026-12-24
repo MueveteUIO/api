@@ -42,6 +42,21 @@ def test_a_report_is_seen_nearby_without_its_author(client: TestClient) -> None:
     assert "contributor" not in seen
 
 
+def test_nothing_is_confirmed_before_it_is_saved(client: TestClient, database: str) -> None:
+    with admin(database) as conn:  # the insert works and the commit fails
+        conn.execute(
+            """create function live.refuse() returns trigger language plpgsql
+               as $$ begin raise exception 'not saved'; end $$;
+               create constraint trigger refuse after insert on live.report
+               deferrable initially deferred for each row execute function live.refuse()"""
+        )
+        try:
+            answer = client.post("/v1/reports", json={"kind": "demora", **HERE}, headers=me())
+        finally:
+            conn.execute("drop function live.refuse() cascade")
+    assert answer.status_code == 503
+
+
 def test_two_people_who_wait_too_long_stop_a_line(client: TestClient, database: str) -> None:
     line = bus(client)
     with admin(database) as conn:  # whatever the hour the tests run at
