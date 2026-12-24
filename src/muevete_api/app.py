@@ -124,7 +124,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         key = config.contributor_secret.get_secret_value().encode()
         return hmac.digest(key, f"{today}|{x_install_id}".encode(), hashlib.sha256)
 
-    Database = Annotated[Db, Depends(db)]
+    # "function": saved before the answer leaves. By default FastAPI would commit after
+    # sending it, and the phone could read "201" for something that was never stored.
+    Database = Annotated[Db, Depends(db, scope="function")]
     Contributor = Annotated[bytes, Depends(contributor)]
 
     @app.exception_handler(psycopg.Error)
